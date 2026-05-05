@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>TabRec Privacy Policy</title>
+    <meta
+      name="description"
+      content="Privacy policy for the TabRec Chrome extension. TabRec records the active browser tab to a local .webm file and collects no user data."
+    />
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #ffffff;
+        --fg: #0f172a;
+        --muted: #475569;
+        --accent: #730039;
+        --rule: #e2e8f0;
+        --card: #fafaf9;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0b0f19;
+          --fg: #e2e8f0;
+          --muted: #94a3b8;
+          --accent: #c44574;
+          --rule: #1e293b;
+          --card: #111827;
+        }
+      }
+      * {
+        box-sizing: border-box;
+      }
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        background: var(--bg);
+        color: var(--fg);
+        font-family:
+          Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto,
+          sans-serif;
+        line-height: 1.6;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 720px;
+        margin: 0 auto;
+        padding: 48px 24px 96px;
+      }
+      header {
+        border-bottom: 1px solid var(--rule);
+        padding-bottom: 24px;
+        margin-bottom: 32px;
+      }
+      h1 {
+        margin: 0 0 8px;
+        font-size: 28px;
+        letter-spacing: -0.01em;
+      }
+      h2 {
+        margin: 32px 0 8px;
+        font-size: 18px;
+        letter-spacing: -0.005em;
+      }
+      p,
+      ul {
+        margin: 0 0 12px;
+      }
+      ul {
+        padding-left: 22px;
+      }
+      li {
+        margin-bottom: 4px;
+      }
+      .meta {
+        color: var(--muted);
+        font-size: 14px;
+        margin: 0;
+      }
+      .lede {
+        font-size: 17px;
+        color: var(--fg);
+      }
+      a {
+        color: var(--accent);
+        text-decoration: none;
+      }
+      a:hover {
+        text-decoration: underline;
+      }
+      code {
+        background: var(--card);
+        padding: 1px 6px;
+        border-radius: 4px;
+        font-size: 0.92em;
+        font-family:
+          ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, monospace;
+      }
+      .summary {
+        margin-top: 24px;
+        padding: 16px 18px;
+        border-radius: 10px;
+        background: var(--card);
+        border: 1px solid var(--rule);
+      }
+      .summary strong {
+        color: var(--accent);
+      }
+      table {
+        border-collapse: collapse;
+        width: 100%;
+        margin: 8px 0 12px;
+        font-size: 14px;
+      }
+      th,
+      td {
+        text-align: left;
+        padding: 8px 10px;
+        border-bottom: 1px solid var(--rule);
+        vertical-align: top;
+      }
+      th {
+        font-weight: 600;
+        color: var(--muted);
+        font-size: 12px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+      }
+      footer {
+        margin-top: 48px;
+        padding-top: 24px;
+        border-top: 1px solid var(--rule);
+        color: var(--muted);
+        font-size: 13px;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <h1>TabRec Privacy Policy</h1>
+        <p class="meta">Last updated: May 5, 2026</p>
+      </header>
+
+      <p class="lede">
+        TabRec is a Chrome extension that records the user's currently active
+        browser tab to a local <code>.webm</code> file.
+      </p>
+
+      <div class="summary">
+        <strong>Short version:</strong> TabRec collects nothing, transmits
+        nothing, and shares nothing. There are no accounts, no analytics, no
+        cloud uploads, and no third-party services. Recordings are created on
+        your device and saved directly to your Downloads folder.
+      </div>
+
+      <h2>What we collect</h2>
+      <p>
+        <strong>Nothing.</strong> TabRec does not collect, transmit, sell, or
+        share any personal information, browsing data, recording content,
+        telemetry, or analytics. The extension makes no network requests of any
+        kind.
+      </p>
+
+      <h2>How recordings are stored</h2>
+      <p>
+        Recordings are created entirely on your device using Chrome's built-in
+        <code>MediaRecorder</code> API and saved directly to your local
+        Downloads folder via the <code>chrome.downloads</code> API. The
+        extension never reads, retains, or transmits the recordings you create.
+      </p>
+
+      <h2>Local preferences</h2>
+      <p>
+        TabRec uses the <code>chrome.storage.local</code> API to remember two
+        on/off toggles you set in the popup (audio capture and the optional
+        countdown). These preferences are stored on your device only. They are
+        not synced, not transmitted, and not associated with any identifier.
+      </p>
+
+      <h2>Permissions</h2>
+      <p>
+        TabRec requests the minimum permissions required for tab recording.
+        Each is used only for the feature it enables:
+      </p>
+      <table>
+        <thead>
+          <tr>
+            <th>Permission</th>
+            <th>Why it is needed</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code>tabCapture</code></td>
+            <td>Capture the active tab's audio and video.</td>
+          </tr>
+          <tr>
+            <td><code>downloads</code></td>
+            <td>Save the finished recording to your Downloads folder.</td>
+          </tr>
+          <tr>
+            <td><code>tabs</code></td>
+            <td>Read the active tab's title to name the saved file.</td>
+          </tr>
+          <tr>
+            <td><code>activeTab</code></td>
+            <td>
+              Scope capture to the tab you explicitly chose by clicking the
+              extension.
+            </td>
+          </tr>
+          <tr>
+            <td><code>offscreen</code></td>
+            <td>
+              Host the <code>MediaRecorder</code> in a hidden document so
+              recording survives the popup being closed.
+            </td>
+          </tr>
+          <tr>
+            <td><code>storage</code></td>
+            <td>Persist your local toggle preferences. Local only.</td>
+          </tr>
+          <tr>
+            <td><code>commands</code></td>
+            <td>
+              Register the keyboard shortcuts shown in the popup
+              (<code>Alt+Shift+R</code>, <code>Alt+Shift+P</code>).
+            </td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        TabRec does not request any host permissions. It cannot read or modify
+        the content of any web page.
+      </p>
+
+      <h2>Third parties</h2>
+      <p>
+        There are no third parties. TabRec does not bundle or load any
+        analytics, advertising, crash-reporting, or tracking code. No remote
+        code is executed.
+      </p>
+
+      <h2>Children's privacy</h2>
+      <p>
+        TabRec does not collect any data from anyone, including children under
+        13.
+      </p>
+
+      <h2>Changes to this policy</h2>
+      <p>
+        If this policy is ever updated, the "Last updated" date above will
+        change. Material changes will be reflected in the extension's release
+        notes on the Chrome Web Store.
+      </p>
+
+      <h2>Contact</h2>
+      <p>
+        Questions or concerns? Email
+        <a href="mailto:ashwyn222@gmail.com">ashwyn222@gmail.com</a>.
+      </p>
+
+      <footer>
+        Maintained by Ashwin Sharma. TabRec is offered as-is and stores nothing
+        on your behalf.
+      </footer>
+    </main>
+  </body>
+</html>

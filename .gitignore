@@ -1,0 +1,12 @@
+node_modules
+dist
+.vite
+.DS_Store
+*.log
+public/icons/*.png
+tabrec-*.zip
+
+# Local secrets — never commit
+.env
+.env.*
+!.env.example
