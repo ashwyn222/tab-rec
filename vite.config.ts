@@ -20,6 +20,7 @@ const root = __dirname;
  * Builds three entry points:
  *   - popup.html (React UI)
  *   - offscreen.html (MediaRecorder host)
+ *   - mic-permission.html (one-time microphone prompt)
  *   - service-worker.js (background)
  *
  * Then copies the static manifest + generated icons into dist/.
@@ -63,6 +64,7 @@ export default defineConfig({
       input: {
         popup: resolve(root, "popup.html"),
         offscreen: resolve(root, "offscreen.html"),
+        "mic-permission": resolve(root, "mic-permission.html"),
         "service-worker": resolve(root, "src/background/service-worker.ts"),
       },
       output: {

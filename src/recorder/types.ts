@@ -19,6 +19,8 @@ export interface RecorderState {
   pauseStartedAt: number | null;
   /** Whether tab audio is being captured. */
   includeAudio: boolean;
+  /** Whether the microphone is mixed into the recording. */
+  includeMic: boolean;
   /** Whether to run a 3-second countdown before recording starts. */
   countdownEnabled: boolean;
   /**
@@ -42,6 +44,7 @@ export const initialState: RecorderState = {
   pausedAccumMs: 0,
   pauseStartedAt: null,
   includeAudio: true,
+  includeMic: false,
   countdownEnabled: false,
   countdownMs: null,
   tabTitle: null,
@@ -55,13 +58,14 @@ export const initialState: RecorderState = {
 
 export type PopupMessage =
   | { type: "GET_STATE" }
-  | { type: "START_RECORDING"; includeAudio: boolean }
+  | { type: "START_RECORDING"; includeAudio: boolean; includeMic: boolean }
   | { type: "STOP_RECORDING" }
   | { type: "PAUSE_RECORDING" }
   | { type: "RESUME_RECORDING" }
   | {
       type: "SET_PREFERENCES";
       includeAudio?: boolean;
+      includeMic?: boolean;
       countdownEnabled?: boolean;
     }
   | { type: "CLEAR_ERROR" };
@@ -79,6 +83,7 @@ export type BackgroundToOffscreen =
       type: "OFFSCREEN_START";
       streamId: string;
       includeAudio: boolean;
+      includeMic: boolean;
     }
   | { type: "OFFSCREEN_STOP" }
   | { type: "OFFSCREEN_PAUSE" }
@@ -97,7 +102,9 @@ export type OffscreenToBackground =
       sizeBytes: number;
       durationMs: number;
     }
-  | { type: "OFFSCREEN_ERROR"; error: string };
+  | { type: "OFFSCREEN_ERROR"; error: string }
+  /** Non-fatal problem: recording continues (e.g. mic unavailable). */
+  | { type: "OFFSCREEN_WARNING"; warning: string };
 
 // --------------------------------------------------------------------------
 // Background → popup broadcast (state updates)

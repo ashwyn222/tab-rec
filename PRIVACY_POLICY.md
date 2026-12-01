@@ -33,6 +33,10 @@ TabRec requests the minimum permissions required for tab recording:
 No host permissions are requested. TabRec cannot read or modify the
 content of any web page.
 
+If you turn on the optional Microphone toggle, Chrome asks for microphone
+access once. The microphone audio is mixed into the local recording only;
+it is never stored elsewhere or transmitted.
+
 ## Third parties
 
 There are no third parties. TabRec does not use any analytics, ad,
