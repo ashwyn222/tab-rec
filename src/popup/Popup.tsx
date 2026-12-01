@@ -68,6 +68,7 @@ export function Popup() {
       const next = await send({
         type: "START_RECORDING",
         includeAudio: state.includeAudio,
+        includeMic: state.includeMic,
       });
       if (next) setState(next);
     } else if (state.status === "recording" || state.status === "paused") {
@@ -75,7 +76,7 @@ export function Popup() {
       if (next) setState(next);
     }
     setBusy(false);
-  }, [state.status, state.includeAudio, busy]);
+  }, [state.status, state.includeAudio, state.includeMic, busy]);
 
   const onPauseResume = useCallback(async () => {
     if (busy) return;
@@ -95,6 +96,42 @@ export function Popup() {
     setState((prev) => ({ ...prev, includeAudio: next }));
     void send({ type: "SET_PREFERENCES", includeAudio: next });
   }, []);
+
+  // Microphone: switching it on needs the permission on the extension origin.
+  // If it is not granted yet, open mic-permission.html in a tab (the popup
+  // would close under Chrome's prompt); that page turns the preference on.
+  const [micPermission, setMicPermission] = useState<PermissionState | null>(null);
+  useEffect(() => {
+    let status: PermissionStatus | null = null;
+    navigator.permissions
+      .query({ name: "microphone" as PermissionName })
+      .then((s) => {
+        status = s;
+        setMicPermission(s.state);
+        s.onchange = () => setMicPermission(s.state);
+      })
+      .catch(() => setMicPermission(null));
+    return () => {
+      if (status) status.onchange = null;
+    };
+  }, []);
+
+  const onMicToggle = useCallback(
+    async (next: boolean) => {
+      if (next && micPermission !== "granted") {
+        const [current] = await chrome.tabs.query({ active: true, currentWindow: true });
+        await chrome.tabs.create({
+          url: chrome.runtime.getURL("mic-permission.html"),
+          openerTabId: current?.id,
+          index: current ? current.index + 1 : undefined,
+        });
+        return;
+      }
+      setState((prev) => ({ ...prev, includeMic: next }));
+      void send({ type: "SET_PREFERENCES", includeMic: next });
+    },
+    [micPermission],
+  );
 
   const onCountdownToggle = useCallback((next: boolean) => {
     setState((prev) => ({ ...prev, countdownEnabled: next }));
@@ -152,6 +189,26 @@ export function Popup() {
             checked={state.includeAudio}
             disabled={settingsLocked}
             onChange={onAudioToggle}
+          />
+        </div>
+
+        <div className="flex items-center justify-between rounded-lg border border-slate-800 bg-slate-900/40 px-3 py-2">
+          <div className="flex flex-col">
+            <span className="text-sm font-medium text-slate-100">Microphone</span>
+            <span className="text-[11px] text-slate-400">
+              {settingsLocked
+                ? "Locked while recording"
+                : micPermission === "denied"
+                  ? "Blocked: switch on to see how to allow it"
+                  : state.includeMic && micPermission !== "granted"
+                    ? "Permission needed: switch off and on"
+                    : "Mix your voice with the tab"}
+            </span>
+          </div>
+          <Toggle
+            checked={state.includeMic}
+            disabled={settingsLocked}
+            onChange={(next) => void onMicToggle(next)}
           />
         </div>
 

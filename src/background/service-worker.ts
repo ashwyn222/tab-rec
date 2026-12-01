@@ -28,6 +28,7 @@ const COUNTDOWN_TICK_MS = 100;
 
 interface Preferences {
   includeAudio: boolean;
+  includeMic: boolean;
   countdownEnabled: boolean;
 }
 
@@ -47,6 +48,9 @@ async function loadPreferences(): Promise<void> {
       if (typeof prefs.includeAudio === "boolean") {
         next.includeAudio = prefs.includeAudio;
       }
+      if (typeof prefs.includeMic === "boolean") {
+        next.includeMic = prefs.includeMic;
+      }
       if (typeof prefs.countdownEnabled === "boolean") {
         next.countdownEnabled = prefs.countdownEnabled;
       }
@@ -63,6 +67,7 @@ async function loadPreferences(): Promise<void> {
 async function savePreferences(): Promise<void> {
   const prefs: Preferences = {
     includeAudio: state.includeAudio,
+    includeMic: state.includeMic,
     countdownEnabled: state.countdownEnabled,
   };
   try {
@@ -102,6 +107,7 @@ function resetState(): void {
   state = {
     ...initialState,
     includeAudio: state.includeAudio,
+    includeMic: state.includeMic,
     countdownEnabled: state.countdownEnabled,
   };
   void broadcastState();
@@ -180,7 +186,10 @@ async function getActiveTab(): Promise<chrome.tabs.Tab | null> {
   return tab ?? null;
 }
 
-async function startRecording(includeAudio: boolean): Promise<void> {
+async function startRecording(
+  includeAudio: boolean,
+  includeMic: boolean,
+): Promise<void> {
   if (state.status !== "idle" && state.status !== "error") {
     // Already running — ignore double clicks.
     return;
@@ -190,6 +199,7 @@ async function startRecording(includeAudio: boolean): Promise<void> {
     status: "starting",
     error: null,
     includeAudio,
+    includeMic,
     pausedAccumMs: 0,
     pauseStartedAt: null,
     startedAt: null,
@@ -254,6 +264,7 @@ async function startRecording(includeAudio: boolean): Promise<void> {
       type: "OFFSCREEN_START",
       streamId,
       includeAudio,
+      includeMic,
     });
   } catch (err) {
     setError(`Failed to message offscreen recorder: ${formatErr(err)}`);
@@ -333,7 +344,7 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
     }
 
     case "START_RECORDING": {
-      void startRecording(msg.includeAudio).then(() => {
+      void startRecording(msg.includeAudio, msg.includeMic).then(() => {
         sendResponse({ ok: true, state } satisfies PopupResponse);
       });
       return true;
@@ -343,6 +354,9 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       const next: Partial<RecorderState> = {};
       if (typeof msg.includeAudio === "boolean") {
         next.includeAudio = msg.includeAudio;
+      }
+      if (typeof msg.includeMic === "boolean") {
+        next.includeMic = msg.includeMic;
       }
       if (typeof msg.countdownEnabled === "boolean") {
         next.countdownEnabled = msg.countdownEnabled;
@@ -418,6 +432,12 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
       void downloadFinishedRecording(msg.blobUrl);
       return false;
     }
+    case "OFFSCREEN_WARNING": {
+      // Recording keeps going; just surface the message in the popup.
+      console.warn("[TabRec]", msg.warning);
+      setState({ error: msg.warning });
+      return false;
+    }
     case "OFFSCREEN_ERROR": {
       setError(msg.error);
       void closeOffscreen();
@@ -436,7 +456,7 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
 chrome.commands.onCommand.addListener(async (command) => {
   if (command === "toggle-recording") {
     if (state.status === "idle" || state.status === "error") {
-      await startRecording(state.includeAudio);
+      await startRecording(state.includeAudio, state.includeMic);
     } else if (
       state.status === "recording" ||
       state.status === "paused" ||

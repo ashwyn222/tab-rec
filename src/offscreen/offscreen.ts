@@ -11,7 +11,10 @@ import type {
 
 interface RecorderHandles {
   recorder: MediaRecorder;
+  /** Tab capture stream (video + optional tab audio). */
   stream: MediaStream;
+  /** Microphone stream, when the mic is on. */
+  micStream: MediaStream | null;
   audioCtx: AudioContext | null;
   chunks: Blob[];
   startedAt: number;
@@ -55,9 +58,39 @@ function send(msg: OffscreenToBackground): void {
 // Start / Stop / Pause / Resume
 // ---------------------------------------------------------------------------
 
+/**
+ * Open the microphone. Echo cancellation stays on so the tab audio coming out
+ * of the speakers is not recorded twice. Permission is granted once on the
+ * extension origin through mic-permission.html; an offscreen document cannot
+ * show the prompt itself.
+ */
+async function openMic(): Promise<MediaStream | null> {
+  try {
+    return await navigator.mediaDevices.getUserMedia({
+      audio: {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      },
+      video: false,
+    });
+  } catch (err) {
+    const name = err instanceof DOMException ? err.name : "";
+    send({
+      type: "OFFSCREEN_WARNING",
+      warning:
+        name === "NotAllowedError"
+          ? "Microphone permission missing: recording the tab only. Turn the Microphone toggle off and on to grant it."
+          : `Microphone unavailable (${formatErr(err)}): recording the tab only.`,
+    });
+    return null;
+  }
+}
+
 async function startCapture(
   streamId: string,
   includeAudio: boolean,
+  includeMic: boolean,
 ): Promise<void> {
   if (active) {
     send({ type: "OFFSCREEN_ERROR", error: "Recorder already running." });
@@ -99,25 +132,43 @@ async function startCapture(
     return;
   }
 
-  // Keep the captured tab audible to the user. By default the audio track
-  // gets pulled into the recorder and the tab goes silent — pipe it back
-  // into the page's destination via Web Audio.
+  const micStream = includeMic ? await openMic() : null;
+  const hasTabAudio = includeAudio && stream.getAudioTracks().length > 0;
+
+  // Web Audio graph:
+  //   tab audio -> speakers (capturing a tab mutes it otherwise)
+  //   tab audio -> mix
+  //   mic       -> mix        (never to the speakers: that would echo)
+  // The recorder gets the tab video plus the single mixed audio track.
   let audioCtx: AudioContext | null = null;
-  if (includeAudio && stream.getAudioTracks().length > 0) {
+  let recordStream = stream;
+  if (hasTabAudio || micStream) {
     try {
       audioCtx = new AudioContext();
-      const source = audioCtx.createMediaStreamSource(stream);
-      source.connect(audioCtx.destination);
+      const mix = audioCtx.createMediaStreamDestination();
+      if (hasTabAudio) {
+        const tab = audioCtx.createMediaStreamSource(stream);
+        tab.connect(audioCtx.destination);
+        tab.connect(mix);
+      }
+      if (micStream) {
+        audioCtx.createMediaStreamSource(micStream).connect(mix);
+      }
+      recordStream = new MediaStream([
+        ...stream.getVideoTracks(),
+        ...mix.stream.getAudioTracks(),
+      ]);
     } catch (err) {
-      console.warn("[TabRec] could not patch audio passthrough", err);
+      console.warn("[TabRec] could not build the audio mix", err);
     }
   }
 
   let recorder: MediaRecorder;
   try {
-    recorder = new MediaRecorder(stream, { mimeType });
+    recorder = new MediaRecorder(recordStream, { mimeType });
   } catch (err) {
     stopAllTracks(stream);
+    if (micStream) stopAllTracks(micStream);
     audioCtx?.close().catch(() => {});
     send({
       type: "OFFSCREEN_ERROR",
@@ -129,6 +180,7 @@ async function startCapture(
   const handles: RecorderHandles = {
     recorder,
     stream,
+    micStream,
     audioCtx,
     chunks: [],
     startedAt: Date.now(),
@@ -249,12 +301,14 @@ function finishRecording(handles: RecorderHandles): void {
   });
 
   stopAllTracks(handles.stream);
+  if (handles.micStream) stopAllTracks(handles.micStream);
   handles.audioCtx?.close().catch(() => {});
 }
 
 function cleanup(): void {
   if (!active) return;
   stopAllTracks(active.stream);
+  if (active.micStream) stopAllTracks(active.micStream);
   active.audioCtx?.close().catch(() => {});
   active = null;
 }
@@ -283,7 +337,7 @@ chrome.runtime.onMessage.addListener((raw, _sender, sendResponse) => {
   const msg = raw as BackgroundToOffscreen;
   switch (msg.type) {
     case "OFFSCREEN_START":
-      void startCapture(msg.streamId, msg.includeAudio).then(() => {
+      void startCapture(msg.streamId, msg.includeAudio, msg.includeMic).then(() => {
         sendResponse({ ok: true });
       });
       return true;

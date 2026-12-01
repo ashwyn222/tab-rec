@@ -16,6 +16,10 @@ Built with React + TypeScript + Vite + Tailwind on Manifest V3.
 
 - Record video of the current tab using `chrome.tabCapture`
 - Optional tab-audio capture (toggle in the popup)
+- Optional microphone (toggle in the popup): your voice is mixed with the tab
+  audio into the same `.webm`. The first time, a small extension page asks
+  Chrome for the microphone once; the tab stays audible and the mic is never
+  played back, so there is no echo
 - Start / Stop and Pause / Resume controls
 - Live elapsed timer that survives popup close
 - Auto-download when you stop, with filename
@@ -98,6 +102,10 @@ the corresponding feature work:
 | `commands`   | Bind the `Ctrl+Shift+R` / `Ctrl+Shift+P` keyboard shortcuts.                       |
 
 No host permissions are requested. TabRec never makes network requests.
+
+The microphone is not a manifest permission: it is asked at runtime by Chrome
+(`getUserMedia`), only when the user turns the Microphone toggle on, and can be
+revoked at any time in the extension's site settings.
 
 ---
 
